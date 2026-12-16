@@ -1,0 +1,1 @@
+export const PRICES = { private_seller_99: { label: 'Private Seller', amount_pence: 9900 }, landlord_49: { label: 'Landlord — £49 (v2 price)', amount_pence: 4900 }, agent_sale_149: { label: 'Agent Sale', amount_pence: 14900 }, agent_rental_59: { label: 'Agent Rental', amount_pence: 5900 } };
