@@ -27,7 +27,7 @@ export default function Home() {
   const sorted = [...filtered].sort((a,b) => sort==='highest' ? b.price-a.price : sort==='lowest' ? a.price-b.price : sort==='oldest' ? new Date(a.created_at).getTime()-new Date(b.created_at).getTime() : new Date(b.created_at).getTime()-new Date(a.created_at).getTime());
   const clear = () => { setCity(''); setCounty(''); setPostcode(''); setMinPrice(''); setMaxPrice(''); setMinBeds(''); setMaxBeds(''); setPropType(''); setTenure(''); setMinBath(''); setMaxBath(''); setMinTrue(''); setMaxTrue(''); setMustGarden(false); setMustCarPark(false); setMustNew(false); setMustScheme(false); setMustAuction(false); setPets(false); };
   return (<div className="container">
-    <section className="hero"><h1>The friendly way<br/>to find a <em>home.</em></h1><p>True monthly costs. Verified listings. No £1,636/mo agent tax. Landlords now only £49.</p>
+    <section className="hero"><h1>The friendly way<br/>to find a <em>home.</em></h1><p>True monthly costs. Verified listings. Landlords now only £49.</p>
     <div className="search-card">
       <span style={{fontWeight:800,alignSelf:'center'}}>{type==='rent'?'🏠 To Rent':type==='sale'?'🔑 To Buy':'🏠 Buy & Rent across the UK'}</span>
       <select value={county} onChange={e=>{setCounty(e.target.value);setCity('');}}><option value="">County: All UK</option>{COUNTIES.map(c=><option key={c}>{c}</option>)}</select>
