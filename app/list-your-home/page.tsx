@@ -1,28 +1,44 @@
 "use client";
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { UK_LOCATIONS, COUNTIES } from '@/lib/locations';
 export default function ListYourHome() {
   const [step, setStep] = useState(1);
-  const [form, setForm] = useState({ address:'', city:'Preston', type:'sale', price:300000, bedrooms:3, bathrooms:1, title:'', email:'', property_type:'Semi-Detached', tenure:'Freehold', garden:false, car_park:false, is_new_build:false, buying_scheme:false, is_auction:false, pets_allowed:false, bills_included:false, description:'', build_year:2000, key_features:'', land_size:'', house_size:'', council_tax_band:'B', council_tax_monthly:135, bills_estimate_monthly:190, epc_rating:'C', rights_of_way:'None known', restrictions:'', keeping_fees_monthly:0 });
+  const [form, setForm] = useState({ address:'', county:'Lancashire', city:'Preston', postcode:'', photos:[] as string[], floorplan_url:'', type:'sale', price:300000, bedrooms:3, bathrooms:1, title:'', email:'', property_type:'Semi-Detached', tenure:'Freehold', garden:false, car_park:false, is_new_build:false, buying_scheme:false, is_auction:false, pets_allowed:false, bills_included:false, description:'', build_year:2000, key_features:'', land_size:'', house_size:'', council_tax_band:'B', council_tax_monthly:135, bills_estimate_monthly:190, epc_rating:'C', rights_of_way:'None known', restrictions:'', keeping_fees_monthly:0 });
   const [done, setDone] = useState(false); const [saving, setSaving] = useState(false);
+  const F = (k:string,v:any)=>setForm((f:any)=>({...f,[k]:v}));
   const fee = form.type === 'rent' ? 49 : 99;
   const monthlyCost = Number(form.bills_estimate_monthly) + Number(form.council_tax_monthly) + Number(form.keeping_fees_monthly);
+
+  async function uploadFile(file: File, isFloorplan=false) {
+    const name = Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9.]/g,'-');
+    const { error } = await supabase.storage.from('listing-photos').upload(name, file);
+    if (!error) {
+      const { data } = supabase.storage.from('listing-photos').getPublicUrl(name);
+      if (isFloorplan) F('floorplan_url', data.publicUrl); else setForm(f=>({...f, photos:[...f.photos, data.publicUrl]}));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => { const url = reader.result as string; if (isFloorplan) F('floorplan_url', url); else setForm(f=>({...f, photos:[...f.photos, url]})); };
+    reader.readAsDataURL(file);
+  }
   async function publish() {
     setSaving(true);
-    const { error } = await supabase.from('listings').insert({ title: form.title || `${form.bedrooms}-bed ${form.property_type} in ${form.city}`, address: form.address, city: form.city, listing_type: form.type, price: form.price, bedrooms: form.bedrooms, bathrooms: form.bathrooms, property_type: form.property_type, tenure: form.tenure, garden: form.garden, car_park: form.car_park, parking: form.car_park, is_new_build: form.is_new_build, buying_scheme: form.buying_scheme, is_auction: form.is_auction, pets_allowed: form.pets_allowed, bills_included: form.bills_included, description: form.description, build_year: form.build_year, key_features: form.key_features, land_size: form.land_size, house_size: form.house_size, council_tax_band: form.council_tax_band, council_tax_monthly: form.council_tax_monthly, bills_estimate_monthly: form.bills_estimate_monthly, epc_rating: form.epc_rating, rights_of_way: form.rights_of_way, restrictions: form.restrictions, keeping_fees_monthly: form.keeping_fees_monthly, agent_name: form.type==='rent' ? 'HouseFriendly Landlord' : 'HouseFriendly Private Seller', is_private_seller: form.type==='sale', status: 'live' });
+    const { error } = await supabase.from('listings').insert({ title: form.title || `${form.bedrooms}-bed ${form.property_type} in ${form.city}`, address: form.address, county: form.county, city: form.city, postcode: form.postcode, photos: form.photos, floorplan_url: form.floorplan_url, listing_type: form.type, price: form.price, bedrooms: form.bedrooms, bathrooms: form.bathrooms, property_type: form.property_type, tenure: form.tenure, garden: form.garden, car_park: form.car_park, parking: form.car_park, is_new_build: form.is_new_build, buying_scheme: form.buying_scheme, is_auction: form.is_auction, pets_allowed: form.pets_allowed, bills_included: form.bills_included, description: form.description, build_year: form.build_year, key_features: form.key_features, land_size: form.land_size, house_size: form.house_size, council_tax_band: form.council_tax_band, council_tax_monthly: form.council_tax_monthly, bills_estimate_monthly: form.bills_estimate_monthly, epc_rating: form.epc_rating, rights_of_way: form.rights_of_way, restrictions: form.restrictions, keeping_fees_monthly: form.keeping_fees_monthly, agent_name: form.type==='rent' ? 'HouseFriendly Landlord' : 'HouseFriendly Private Seller', is_private_seller: form.type==='sale', status: 'live' });
     setSaving(false);
     if (error) alert('Could not publish. Did you run migration-v3.sql in Supabase? Error: ' + error.message);
     else setDone(true);
   }
   if (done) return <div className="container" style={{padding:40}}><h1>🎉 Your home is live!</h1><p>{form.property_type} • {form.tenure} • Built {form.build_year} • EPC {form.epc_rating}</p><a href="/" className="btn">See it in search →</a></div>;
-  const F = (k:string,v:any)=>setForm({...form,[k]:v});
   return (<div className="container" style={{maxWidth:680,padding:'30px 20px'}}>
     <h1>List Your Home</h1>
     <p>For sellers: List for £99, get enquiries direct, no commission. For landlords: List for £49. For agents: £0 per month, pay £149 per sale or £49 per rental only when it sells or lets.</p>
     <div style={{display:'flex',gap:8}}>{[1,2,3].map(n=><div key={n} style={{flex:1,height:8,borderRadius:999,background:n<=step?'#FF6B4A':'#eee'}}></div>)}</div>
     {step===1 && <div className="panel" style={{marginTop:16}}><h3>Step 1 — Address, Property Type & Tenure</h3>
+      <label className="label">County</label><select className="input" value={form.county} onChange={e=>{F('county',e.target.value); F('city', UK_LOCATIONS[e.target.value][0]);}}>{COUNTIES.map(c=><option key={c}>{c}</option>)}</select>
+      <label className="label">City / Town</label><select className="input" value={form.city} onChange={e=>F('city',e.target.value)}>{UK_LOCATIONS[form.county].map(c=><option key={c}>{c}</option>)}</select>
+      <label className="label">Postcode</label><input className="input" value={form.postcode} onChange={e=>F('postcode',e.target.value)} placeholder="e.g. PR4 0AB" />
       <label className="label">Address</label><input className="input" value={form.address} onChange={e=>F('address',e.target.value)} placeholder="28 Hoyles Lane, Cottam" />
-      <label className="label">City</label><select className="input" value={form.city} onChange={e=>F('city',e.target.value)}><option>Preston</option><option>Liverpool</option><option>Manchester</option></select>
       <label className="label">For Sale or To Rent?</label><select className="input" value={form.type} onChange={e=>F('type',e.target.value)}><option value="sale">For Sale — Seller £99 / Agent £149 on sale</option><option value="rent">To Rent — Landlord £49 / Agent £49 on let</option></select>
       <label className="label">Property Type</label><select className="input" value={form.property_type} onChange={e=>F('property_type',e.target.value)}><option>Detached</option><option>Semi-Detached</option><option>Terraced</option><option>Flat</option><option>Bungalow</option><option>Land</option><option>Park Home</option></select>
       <label className="label">Tenure Type</label><select className="input" value={form.tenure} onChange={e=>F('tenure',e.target.value)}><option>Freehold</option><option>Leasehold</option><option>Share of Freehold</option></select>
@@ -54,10 +70,12 @@ export default function ListYourHome() {
       <label style={{display:'block'}}><input type="checkbox" checked={form.is_auction} onChange={e=>F('is_auction',e.target.checked)} /> 🔨 Auction</label>
       <label style={{display:'block'}}><input type="checkbox" checked={form.pets_allowed} onChange={e=>F('pets_allowed',e.target.checked)} /> 🐾 Pets Allowed</label>
       <label style={{display:'block'}}><input type="checkbox" checked={form.bills_included} onChange={e=>F('bills_included',e.target.checked)} /> 💡 Bills Included</label>
+      <h4>📸 House Photos — import from device</h4><input className="input" type="file" accept="image/*" multiple onChange={e=>{Array.from(e.target.files||[]).forEach(f=>uploadFile(f,false));}} />{form.photos.length>0 && <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>{form.photos.map((p,i)=><img key={i} src={p} style={{width:90,height:70,objectFit:'cover',borderRadius:8}} />)}</div>}
+      <h4>📐 Floorplan — import from device</h4><input className="input" type="file" accept="image/*,.pdf" onChange={e=>{const f=e.target.files?.[0]; if(f) uploadFile(f,true);}} />{form.floorplan_url && <p>✅ Floorplan added</p>}
       <label className="label">Your Email</label><input className="input" value={form.email} onChange={e=>F('email',e.target.value)} />
       <div style={{display:'flex',gap:8,marginTop:12}}><button className="btn btn-outline" onClick={()=>setStep(1)}>← Back</button><button className="btn" onClick={()=>setStep(3)}>Continue →</button></div></div>}
     {step===3 && <div className="panel" style={{marginTop:16}}><h3>Step 3 — Review & Publish</h3>
-      <p><b>{form.title||'Your home'}</b><br/>{form.address}, {form.city}<br/>{form.bedrooms} bed • {form.bathrooms} bath • {form.property_type} • {form.tenure} • Built {form.build_year}<br/>House size: {form.house_size||'-'} • Land size: {form.land_size||'-'}<br/>EPC {form.epc_rating} • Council Tax Band {form.council_tax_band} (£{form.council_tax_monthly}/mo) • Utilities £{form.bills_estimate_monthly}/mo • Keeping fees £{form.keeping_fees_monthly}/mo<br/><b>Monthly cost: £{monthlyCost}/mo</b> + {form.type==='rent'?'rent':'mortgage'}<br/>Rights: {form.rights_of_way} • Restrictions: {form.restrictions||'None'}<br/>Key features: {form.key_features}<br/>{form.description}</p>
+      <p><b>{form.title||'Your home'}</b><br/>{form.address}, {form.city}, {form.county}, {form.postcode} • {form.photos.length} photo(s){form.floorplan_url?' • Floorplan added':''}<br/>{form.bedrooms} bed • {form.bathrooms} bath • {form.property_type} • {form.tenure} • Built {form.build_year}<br/>House size: {form.house_size||'-'} • Land size: {form.land_size||'-'}<br/>EPC {form.epc_rating} • Council Tax Band {form.council_tax_band} (£{form.council_tax_monthly}/mo) • Utilities £{form.bills_estimate_monthly}/mo • Keeping fees £{form.keeping_fees_monthly}/mo<br/><b>Monthly cost: £{monthlyCost}/mo</b> + {form.type==='rent'?'rent':'mortgage'}<br/>Rights: {form.rights_of_way} • Restrictions: {form.restrictions||'None'}<br/>Key features: {form.key_features}<br/>{form.description}</p>
       <p>{form.garden&&'🌿 Garden '}{form.car_park&&'🚗 Car Park '}{form.is_new_build&&'✨ Newly Built '}{form.buying_scheme&&'🤝 Buying Scheme '}{form.is_auction&&'🔨 Auction '}</p>
       <div style={{background:'#E8FDF2',padding:14,borderRadius:12}}><b>Fee: £{fee}</b> — Sellers £99 no commission, Landlords £49, Agents £0/mo then £149 sale / £49 rental on success.</div>
       <div style={{display:'flex',gap:8,marginTop:12}}><button className="btn btn-outline" onClick={()=>setStep(2)}>← Back</button><button className="btn" disabled={saving} onClick={publish}>{saving?'Publishing...':'Publish — Live'}</button></div></div>}
