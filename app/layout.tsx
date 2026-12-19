@@ -15,6 +15,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <div><b>How it works</b><br/><Link href="/how-it-works">How It Works</Link><br/><Link href="/fees">Fees & Pricing</Link><br/><Link href="/why-housefriendly">Why HouseFriendly</Link></div>
       <div><b>Help</b><br/><Link href="/contact">Contact Us</Link><br/><Link href="/terms">Terms</Link><br/><Link href="/privacy">Privacy</Link></div>
       <div><b>Pricing</b><br/>Private Sellers £99<br/>Landlords £49 (new price!)<br/>Agents £0/mo, pay-per-outcome</div>
-    </div><p style={{marginTop:16}}>© 2026 HouseFriendly Ltd • Homes across the UK — made to be friendlier than Rightmove</p></div></footer>
+    </div><p style={{marginTop:16}}>© 2026 HouseFriendly Ltd • Homes across the UK — made to be friendlier than Alternative sites</p></div></footer>
   </body></html>);
 }
