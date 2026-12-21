@@ -12,7 +12,7 @@ export type Listing = {
   pets_allowed: boolean; bills_included: boolean; garden: boolean; parking: boolean;
   car_park?: boolean; is_new_build?: boolean; is_auction?: boolean; buying_scheme?: boolean;
   tenure?: string; build_year?: number; key_features?: string; land_size?: string; house_size?: string;
-  county?: string; floorplan_url?: string; rights_of_way?: string; restrictions?: string; keeping_fees_monthly?: number;
+  county?: string; contact_preference?: string; contact_email?: string; contact_phone?: string; viewing_slots?: string[]; floorplan_url?: string; rights_of_way?: string; restrictions?: string; keeping_fees_monthly?: number;
   agent_name: string | null; agent_score: number; agent_avg_days: number; agent_pct_asking: number;
   price_history: { price: number; date: string; label: string }[];
   status: string; is_verified: boolean; is_private_seller: boolean; created_at: string;
