@@ -1,11 +1,12 @@
 "use client";
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { UK_LOCATIONS, COUNTIES } from '@/lib/locations';
 export default function ListYourHome() {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState({ address:'', county:'Lancashire', city:'Preston', postcode:'', photos:[] as string[], floorplan_url:'', type:'sale', price:300000, bedrooms:3, bathrooms:1, title:'', email:'', contact_preference:'email', contact_email:'', contact_phone:'', viewing_slots:[] as string[], slot_date:'', slot_time:'10:00', property_type:'Semi-Detached', tenure:'Freehold', garden:false, car_park:false, is_new_build:false, buying_scheme:false, is_auction:false, pets_allowed:false, bills_included:false, description:'', build_year:2000, key_features:'', land_size:'', house_size:'', council_tax_band:'B', council_tax_monthly:135, bills_estimate_monthly:190, epc_rating:'C', rights_of_way:'None known', restrictions:'', keeping_fees_monthly:0 });
   const [done, setDone] = useState(false); const [saving, setSaving] = useState(false);
+  useEffect(()=>{ const q=new URLSearchParams(window.location.search); if(q.get('paid')==='1' && q.get('listing_id')){ supabase.from('listings').update({status:'live'}).eq('id',q.get('listing_id')).then(()=>setDone(true)); } if(q.get('cancelled')==='1'){ alert('Payment cancelled. Your listing is saved as pending and is not live yet.'); } },[]);
   const F = (k:string,v:any)=>setForm((f:any)=>({...f,[k]:v}));
   const fee = form.type === 'rent' ? 49 : 99;
   const monthlyCost = Number(form.bills_estimate_monthly) + Number(form.council_tax_monthly) + Number(form.keeping_fees_monthly);
@@ -24,10 +25,14 @@ export default function ListYourHome() {
   }
   async function publish() {
     setSaving(true);
-    const { error } = await supabase.from('listings').insert({ title: form.title || `${form.bedrooms}-bed ${form.property_type} in ${form.city}`, address: form.address, county: form.county, city: form.city, postcode: form.postcode, photos: form.photos, floorplan_url: form.floorplan_url, listing_type: form.type, price: form.price, bedrooms: form.bedrooms, bathrooms: form.bathrooms, property_type: form.property_type, tenure: form.tenure, garden: form.garden, car_park: form.car_park, parking: form.car_park, is_new_build: form.is_new_build, buying_scheme: form.buying_scheme, is_auction: form.is_auction, pets_allowed: form.pets_allowed, bills_included: form.bills_included, description: form.description, build_year: form.build_year, key_features: form.key_features, land_size: form.land_size, house_size: form.house_size, council_tax_band: form.council_tax_band, council_tax_monthly: form.council_tax_monthly, bills_estimate_monthly: form.bills_estimate_monthly, epc_rating: form.epc_rating, rights_of_way: form.rights_of_way, restrictions: form.restrictions, keeping_fees_monthly: form.keeping_fees_monthly, contact_preference: form.contact_preference, contact_email: form.contact_email || form.email, contact_phone: form.contact_phone, viewing_slots: form.viewing_slots, agent_name: form.type==='rent' ? 'HouseFriendly Landlord' : 'HouseFriendly Private Seller', is_private_seller: form.type==='sale', status: 'live' });
-    setSaving(false);
-    if (error) alert('Could not publish. Did you run migration-v3.sql in Supabase? Error: ' + error.message);
-    else setDone(true);
+    const { data, error } = await supabase.from('listings').insert({ title: form.title || `${form.bedrooms}-bed ${form.property_type} in ${form.city}`, address: form.address, county: form.county, city: form.city, postcode: form.postcode, photos: form.photos, floorplan_url: form.floorplan_url, listing_type: form.type, price: form.price, bedrooms: form.bedrooms, bathrooms: form.bathrooms, property_type: form.property_type, tenure: form.tenure, garden: form.garden, car_park: form.car_park, parking: form.car_park, is_new_build: form.is_new_build, buying_scheme: form.buying_scheme, is_auction: form.is_auction, pets_allowed: form.pets_allowed, bills_included: form.bills_included, description: form.description, build_year: form.build_year, key_features: form.key_features, land_size: form.land_size, house_size: form.house_size, council_tax_band: form.council_tax_band, council_tax_monthly: form.council_tax_monthly, bills_estimate_monthly: form.bills_estimate_monthly, epc_rating: form.epc_rating, rights_of_way: form.rights_of_way, restrictions: form.restrictions, keeping_fees_monthly: form.keeping_fees_monthly, contact_preference: form.contact_preference, contact_email: form.contact_email || form.email, contact_phone: form.contact_phone, viewing_slots: form.viewing_slots, agent_name: form.type==='rent' ? 'HouseFriendly Landlord' : 'HouseFriendly Private Seller', is_private_seller: form.type==='sale', status: 'pending_payment' }).select('id').single();
+    if (error || !data) { setSaving(false); alert('Could not save listing. Error: ' + (error?.message||'unknown')); return; }
+    try {
+      const res = await fetch('/api/checkout', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ type: form.type, listingId: data.id, email: form.contact_email || form.email }) });
+      const j = await res.json();
+      if (!res.ok || !j.url) throw new Error(j.error || 'Checkout failed');
+      window.location.href = j.url;
+    } catch(e:any) { setSaving(false); alert('Listing saved as pending, but payment could not start: ' + e.message + ' Check STRIPE_SECRET_KEY is set in Vercel.'); }
   }
   if (done) return <div className="container" style={{padding:40}}><h1>🎉 Your home is live!</h1><p>{form.property_type} • {form.tenure} • Built {form.build_year} • EPC {form.epc_rating}</p><a href="/" className="btn">See it in search →</a></div>;
   return (<div className="container" style={{maxWidth:680,padding:'30px 20px'}}>
@@ -87,6 +92,6 @@ export default function ListYourHome() {
       <p><b>{form.title||'Your home'}</b><br/>{form.address}, {form.city}, {form.county}, {form.postcode} • {form.photos.length} photo(s){form.floorplan_url?' • Floorplan added':''}<br/>{form.bedrooms} bed • {form.bathrooms} bath • {form.property_type} • {form.tenure} • Built {form.build_year}<br/>House size: {form.house_size||'-'} • Land size: {form.land_size||'-'}<br/>EPC {form.epc_rating} • Council Tax Band {form.council_tax_band} (£{form.council_tax_monthly}/mo) • Utilities £{form.bills_estimate_monthly}/mo • Keeping fees £{form.keeping_fees_monthly}/mo<br/><b>Monthly cost: £{monthlyCost}/mo</b> + {form.type==='rent'?'rent':'mortgage'}<br/>Rights: {form.rights_of_way} • Restrictions: {form.restrictions||'None'}<br/>Contact preference: {form.contact_preference} {form.contact_email} {form.contact_phone}<br/>Viewing slots: {form.viewing_slots.join(', ')||'None added'}<br/>Key features: {form.key_features}<br/>{form.description}</p>
       <p>{form.garden&&'🌿 Garden '}{form.car_park&&'🚗 Car Park '}{form.is_new_build&&'✨ Newly Built '}{form.buying_scheme&&'🤝 Buying Scheme '}{form.is_auction&&'🔨 Auction '}</p>
       <div style={{background:'#E8FDF2',padding:14,borderRadius:12}}><b>Fee: £{fee}</b> — Sellers £99 no commission, Landlords £49, Agents £0/mo then £149 sale / £49 rental on success.</div>
-      <div style={{display:'flex',gap:8,marginTop:12}}><button className="btn btn-outline" onClick={()=>setStep(2)}>← Back</button><button className="btn" disabled={saving} onClick={publish}>{saving?'Publishing...':'Publish — Live'}</button></div></div>}
+      <div style={{display:'flex',gap:8,marginTop:12}}><button className="btn btn-outline" onClick={()=>setStep(2)}>← Back</button><button className="btn" disabled={saving} onClick={publish}>{saving?'Going to Stripe...':'Pay & Publish'}</button></div></div>}
   </div>);
 }
