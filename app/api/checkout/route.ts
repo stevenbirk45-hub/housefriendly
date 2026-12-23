@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
   body.set('mode', 'payment');
   body.set('line_items[0][price]', price);
   body.set('line_items[0][quantity]', '1');
-  body.set('success_url', `${origin}/list-your-home?paid=1&listing_id=${listingId}`);
+  body.set('success_url', `${origin}/list-your-home?paid=1&listing_id=${listingId}&session_id={CHECKOUT_SESSION_ID}`);
   body.set('cancel_url', `${origin}/list-your-home?cancelled=1&listing_id=${listingId}`);
   body.set('metadata[listing_id]', String(listingId || ''));
   body.set('metadata[type]', String(type));
